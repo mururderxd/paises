@@ -1,0 +1,13 @@
+{
+  "name": "paises",
+  "version": "1.0.0",
+  "description": "CRUD de la tabla paises (base Paises_7B) con Node.js, Express y MySQL",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mysql2": "^3.11.5"
+  }
+}

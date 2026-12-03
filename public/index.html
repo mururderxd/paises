@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRUD de Países - Paises_7B</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 700px; margin: 30px auto; padding: 0 15px; background: #f4f6f8; }
+    h1 { color: #1f3b57; }
+    form { display: flex; gap: 8px; margin-bottom: 15px; }
+    input { flex: 1; padding: 8px; font-size: 15px; }
+    button { padding: 8px 14px; font-size: 14px; cursor: pointer; border: none; border-radius: 4px; }
+    .guardar { background: #2e7d32; color: white; }
+    .cancelar { background: #9e9e9e; color: white; }
+    .editar { background: #1565c0; color: white; }
+    .eliminar { background: #c62828; color: white; }
+    table { width: 100%; border-collapse: collapse; background: white; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #1f3b57; color: white; }
+    #mensaje { min-height: 20px; margin-bottom: 10px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>CRUD de Países</h1>
+
+  <form id="form">
+    <input type="hidden" id="pais_id">
+    <input type="text" id="pais_descripcion" placeholder="Nombre del país" maxlength="50" required>
+    <button type="submit" class="guardar" id="btnGuardar">Agregar</button>
+    <button type="button" class="cancelar" id="btnCancelar" hidden>Cancelar</button>
+  </form>
+
+  <div id="mensaje"></div>
+
+  <table>
+    <thead>
+      <tr><th>ID</th><th>País</th><th>Acciones</th></tr>
+    </thead>
+    <tbody id="tabla"></tbody>
+  </table>
+
+  <script>
+    const API = '/api/paises';
+    const form = document.getElementById('form');
+    const inputId = document.getElementById('pais_id');
+    const inputDesc = document.getElementById('pais_descripcion');
+    const btnGuardar = document.getElementById('btnGuardar');
+    const btnCancelar = document.getElementById('btnCancelar');
+    const mensaje = document.getElementById('mensaje');
+    const tabla = document.getElementById('tabla');
+
+    function mostrarMensaje(texto, esError) {
+      mensaje.textContent = texto;
+      mensaje.style.color = esError ? '#c62828' : '#2e7d32';
+    }
+
+    function limpiarForm() {
+      inputId.value = '';
+      inputDesc.value = '';
+      btnGuardar.textContent = 'Agregar';
+      btnCancelar.hidden = true;
+    }
+
+    // READ
+    async function cargarPaises() {
+      const res = await fetch(API);
+      const paises = await res.json();
+      tabla.innerHTML = '';
+      paises.forEach(p => {
+        const fila = document.createElement('tr');
+
+        const tdId = document.createElement('td');
+        tdId.textContent = p.pais_id;
+        const tdDesc = document.createElement('td');
+        tdDesc.textContent = p.pais_descripcion;
+
+        const tdAcc = document.createElement('td');
+        const btnEditar = document.createElement('button');
+        btnEditar.textContent = 'Editar';
+        btnEditar.className = 'editar';
+        btnEditar.onclick = () => {
+          inputId.value = p.pais_id;
+          inputDesc.value = p.pais_descripcion;
+          btnGuardar.textContent = 'Guardar cambios';
+          btnCancelar.hidden = false;
+          inputDesc.focus();
+        };
+        const btnEliminar = document.createElement('button');
+        btnEliminar.textContent = 'Eliminar';
+        btnEliminar.className = 'eliminar';
+        btnEliminar.style.marginLeft = '5px';
+        btnEliminar.onclick = () => eliminarPais(p.pais_id);
+
+        tdAcc.append(btnEditar, btnEliminar);
+        fila.append(tdId, tdDesc, tdAcc);
+        tabla.appendChild(fila);
+      });
+    }
+
+    // CREATE y UPDATE
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = inputId.value;
+      const res = await fetch(id ? `${API}/${id}` : API, {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pais_descripcion: inputDesc.value }),
+      });
+      const data = await res.json();
+      if (!res.ok) return mostrarMensaje(data.error, true);
+      mostrarMensaje(id ? 'País modificado' : 'País agregado', false);
+      limpiarForm();
+      cargarPaises();
+    });
+
+    // DELETE
+    async function eliminarPais(id) {
+      const res = await fetch(`${API}/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) return mostrarMensaje(data.error, true);
+      mostrarMensaje('País eliminado', false);
+      cargarPaises();
+    }
+
+    btnCancelar.onclick = limpiarForm;
+    cargarPaises();
+  </script>
+</body>
+</html>
